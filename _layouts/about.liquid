@@ -285,6 +285,7 @@ layout: default
     var quickLinks = quickActionRow ? quickActionRow.querySelector('.about-quick-links') : null;
     var quickLinksSlot = quickLinks ? quickLinks.nextElementSibling : null;
     var quickLinkWidths = null;
+    var quickIconWidth = 0;
     var actionGroup = quickActionRow ? quickActionRow.querySelector('.about-prompt-action-group') : null;
     var actionMore = actionGroup ? actionGroup.querySelector('.about-prompt-more') : null;
 
@@ -361,11 +362,20 @@ layout: default
         quickLinkWidths = links.map(function (a) {
           return a.offsetWidth;
         });
+        // Segments are square when icon-only (the row's height; the grid's is taller).
+        quickIconWidth = links[0].offsetHeight;
       }
-      var gap = parseFloat(getComputedStyle(quickLinks).columnGap) || 0;
-      var iconWidth = links[0].offsetHeight;
+      var trackStyle = getComputedStyle(quickLinks);
+      var gap = parseFloat(trackStyle.columnGap) || 0;
+      var iconWidth = quickIconWidth;
       var primary = currentSpeechMode === 'Creative' ? 'gallery' : 'research';
-      var full = gap * (links.length - 1);
+      // The track's own padding and border count too.
+      var full =
+        gap * (links.length - 1) +
+        parseFloat(trackStyle.paddingLeft) +
+        parseFloat(trackStyle.paddingRight) +
+        parseFloat(trackStyle.borderLeftWidth) +
+        parseFloat(trackStyle.borderRightWidth);
       quickLinkWidths.forEach(function (width) {
         full += width;
       });
@@ -424,9 +434,62 @@ layout: default
       dropOrder.slice(0, Math.max(icons, 0)).forEach(function (item) {
         item.a.classList.add('is-icon');
       });
+      placeQuickThumb(false);
+    }
+
+    // The open panel's segment sits on the thumb. Going from one segment to another it lifts
+    // into a lens while it slides and settles once there; opening from none fades it in where
+    // it lands, and closing them all fades it out in place. Layout changes (labels dropping,
+    // the links moving under the card) put it straight on its segment.
+    var quickThumb = quickLinks ? quickLinks.querySelector('.about-quick-links-thumb') : null;
+    var quickThumbFor = null;
+    var quickThumbAt = '';
+    var quickThumbSettle = null;
+
+    function placeQuickThumb(animate) {
+      if (!quickThumb) return;
+      var active = quickLinks.querySelector('a[aria-expanded="true"]');
+      if (!active || !active.getClientRects().length) {
+        window.clearTimeout(quickThumbSettle);
+        quickThumb.classList.remove('is-shown', 'is-lifted');
+        quickThumbFor = null;
+        return;
+      }
+      var shown = quickThumb.classList.contains('is-shown');
+      var moving =
+        animate && shown && quickThumbFor && quickThumbFor !== active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var at = [active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight].join();
+      quickThumbFor = active;
+      if (at !== quickThumbAt) {
+        quickThumbAt = at;
+        // Cutting a slide short would make it jump, so this only snaps when it isn't sliding.
+        if (!moving) quickThumb.classList.add('is-instant');
+        quickThumb.style.translate = active.offsetLeft + 'px ' + active.offsetTop + 'px';
+        quickThumb.style.width = active.offsetWidth + 'px';
+        quickThumb.style.height = active.offsetHeight + 'px';
+        if (!moving) {
+          void quickThumb.offsetWidth;
+          quickThumb.classList.remove('is-instant');
+        }
+      }
+      quickThumb.classList.add('is-shown');
+      if (moving) {
+        quickThumb.classList.add('is-lifted');
+        window.clearTimeout(quickThumbSettle);
+        quickThumbSettle = window.setTimeout(function () {
+          quickThumb.classList.remove('is-lifted');
+        }, 400);
+      }
     }
 
     if (quickLinks) {
+      if (quickThumb && 'MutationObserver' in window) {
+        // The panel code below owns aria-expanded; a switch flips two links in one task, which
+        // arrives here as one change.
+        new MutationObserver(function () {
+          placeQuickThumb(true);
+        }).observe(quickLinks, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
+      }
       fitQuickLinks();
       if ('ResizeObserver' in window) {
         // Deferred a frame: fitting can change the row's height, which would otherwise

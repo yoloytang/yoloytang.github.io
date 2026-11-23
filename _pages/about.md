@@ -116,6 +116,7 @@ Yolo's latest updates, newest first.
   </div>
   </div>
   <nav class="about-quick-links" aria-label="Quick links">
+    <span class="about-quick-links-thumb" aria-hidden="true"></span>
     <a href="{{ '/?panel=research' | relative_url }}" title="Research" data-about-panel-trigger="research" aria-expanded="false" aria-controls="about-research-panel">
       <i class="fa-regular fa-compass" aria-hidden="true"></i>
       <span class="quick-link-title">Research</span>

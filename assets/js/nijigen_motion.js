@@ -127,33 +127,4 @@
       nijiOriginalTitle = null;
     }
   });
-
-  // ---- NEW L4: 磁性快捷按钮 -------------------------------------------------------
-  // 主页 Research / Yo'Log / Gallery 按钮被鼠标"吸"向指针（最多 4px）。
-  var MAGNET = 4;
-
-  document.addEventListener(
-    "pointermove",
-    function (e) {
-      if (e.pointerType && e.pointerType !== "mouse") return;
-      var chip = e.target.closest && e.target.closest(".about-quick-links a");
-      if (!chip) return;
-      var rect = chip.getBoundingClientRect();
-      var dx = ((e.clientX - rect.left) / rect.width - 0.5) * 2 * MAGNET;
-      var dy = ((e.clientY - rect.top) / rect.height - 0.5) * 2 * MAGNET;
-      chip.style.transform = "translate(" + dx.toFixed(1) + "px, " + (dy - 2).toFixed(1) + "px) scale(1.05)";
-    },
-    { passive: true }
-  );
-
-  document.addEventListener(
-    "pointerout",
-    function (e) {
-      var chip = e.target.closest && e.target.closest(".about-quick-links a");
-      if (!chip) return;
-      if (e.relatedTarget && chip.contains(e.relatedTarget)) return;
-      chip.style.transform = "";
-    },
-    { passive: true }
-  );
 })();

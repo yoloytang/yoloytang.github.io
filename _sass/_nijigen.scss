@@ -80,14 +80,6 @@ html[data-theme="dark"] h1.post-title {
   }
 }
 
-.about-quick-links a {
-  transition: transform 0.25s $niji-spring;
-
-  &:hover {
-    transform: translateY(-3px) scale(1.06);
-  }
-}
-
 .navbar .nav-link {
   transition:
     transform 0.22s $niji-spring,
@@ -478,7 +470,7 @@ html[data-theme="dark"] body {
   backdrop-filter: blur(14px) saturate(150%);
 }
 
-.about-jp .about-quick-links a {
+.about-jp .about-quick-links {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }

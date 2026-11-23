@@ -1101,37 +1101,41 @@ ul.task-list input[type="checkbox"] {
 
   // about.liquid keeps these in the bio card's action row while they fit there and moves them
   // under the card when they would otherwise have to wrap; both placements are styled below.
+  // One pill track holding the three segments. The open panel's segment sits on a thumb that
+  // about.liquid (placeQuickThumb) slides between segments; while it moves it lifts into a
+  // lighter, slightly larger lens with a shadow, and settles back into a flat pill when it lands.
   .about-quick-links {
+    --ql-pad: 3px;
+    --ql-seg: 1.8rem;
+    --ql-thumb-bg: color-mix(in srgb, var(--global-text-color) 8%, transparent);
+    --ql-lens-bg: var(--global-card-bg-color);
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    padding: var(--ql-pad);
+    border: 1px solid var(--global-card-border-color);
+    border-radius: 999px;
+    background: var(--global-card-bg-color);
+    box-shadow: 0 2px 8px rgba(31, 45, 76, 0.05);
+
     a {
+      position: relative;
+      z-index: 1;
       align-items: center;
       justify-content: center;
       gap: 0.38rem;
-      border: 1px solid var(--global-card-border-color);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--global-card-bg-color) 86%, transparent);
+      border-radius: 999px;
       background-image: none !important;
-      box-shadow: 0 2px 8px rgba(31, 45, 76, 0.05);
       text-align: center;
       text-decoration: none;
-      transition:
-        border-color 0.2s ease,
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
 
       &:hover {
-        border-color: color-mix(in srgb, var(--global-theme-color) 55%, var(--global-card-border-color));
-        box-shadow: 0 4px 12px rgba(31, 45, 76, 0.08);
-        transform: translateY(-1px);
         text-decoration: none;
       }
 
-      &.is-active,
-      &[aria-expanded="true"] {
-        border-color: color-mix(in srgb, var(--global-theme-color) 78%, var(--global-card-border-color));
-        box-shadow:
-          0 0 0 1px color-mix(in srgb, var(--global-theme-color) 22%, transparent),
-          0 4px 14px rgba(31, 45, 76, 0.1);
-        color: var(--global-theme-color);
+      &:focus-visible {
+        outline: 2px solid color-mix(in srgb, var(--global-theme-color) 70%, transparent);
+        outline-offset: -2px;
       }
     }
 
@@ -1152,26 +1156,76 @@ ul.task-list input[type="checkbox"] {
     }
   }
 
-  // In the action row, right after the social icons.
+  html[data-theme="dark"] & .about-quick-links {
+    --ql-thumb-bg: color-mix(in srgb, var(--global-text-color) 11%, transparent);
+    --ql-lens-bg: color-mix(in srgb, var(--global-card-bg-color) 84%, var(--global-text-color));
+  }
+
+  // Absolutely placed, so it takes no slot in the row's flex or the grid below.
+  .about-quick-links-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: 0;
+    height: 0;
+    border-radius: 999px;
+    background: var(--ql-thumb-bg);
+    opacity: 0;
+    scale: 0.94;
+    pointer-events: none;
+    transition:
+      translate 0.52s cubic-bezier(0.3, 1.22, 0.5, 1),
+      width 0.52s cubic-bezier(0.3, 1.22, 0.5, 1),
+      height 0.52s cubic-bezier(0.3, 1.22, 0.5, 1),
+      scale 0.3s cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 0.22s ease,
+      background-color 0.25s ease,
+      box-shadow 0.25s ease;
+
+    &.is-shown {
+      opacity: 1;
+      scale: 1;
+    }
+
+    &.is-lifted {
+      scale: 1.1 1.18;
+      background: var(--ql-lens-bg);
+      box-shadow:
+        0 0 0 1px var(--global-card-border-color),
+        0 6px 18px rgba(31, 45, 76, 0.14);
+    }
+
+    &.is-instant {
+      transition: none;
+    }
+  }
+
+  // The theme script's load/toggle transition would otherwise slide it in from the corner.
+  html.transition & .about-quick-links .about-quick-links-thumb {
+    transition: none !important;
+  }
+
+  // In the action row, right after the social icons. Hugs its segments; the picker's auto
+  // margin takes the rest of the row.
   .about-prompt-actions .about-quick-links {
     display: flex;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0;
     min-width: 0;
 
     a {
-      position: relative;
       display: inline-flex;
       flex-shrink: 0;
-      min-width: 2.05rem;
-      height: 2.05rem;
-      padding: 0 0.7rem;
+      min-width: var(--ql-seg);
+      height: var(--ql-seg);
+      padding: 0 0.8rem;
     }
 
     // Set one at a time from the right when the labels don't fit; never on the mode's main panel.
     a.is-icon {
-      width: 2.05rem;
+      width: var(--ql-seg);
       padding: 0;
 
       .quick-link-title {
@@ -1196,20 +1250,19 @@ ul.task-list input[type="checkbox"] {
   .about-prompt + .about-quick-links {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.6rem;
+    gap: 0;
     max-width: min(100%, 960px);
     margin: 0.75rem auto 0;
 
     a {
       display: flex;
-      min-height: 2.05rem;
+      min-height: 2.15rem;
       padding: 0.34rem 0.7rem;
     }
 
     @media (max-width: 575px) {
       // Narrower side padding keeps "Research" inside its third of a 360px screen.
       a {
-        min-height: 2.1rem;
         padding-left: 0.4rem;
         padding-right: 0.4rem;
       }
