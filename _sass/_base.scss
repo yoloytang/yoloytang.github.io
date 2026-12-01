@@ -1271,13 +1271,13 @@ ul.task-list input[type="checkbox"] {
   // On phones (when the row can't hold their full labels) they float at the bottom of the
   // screen as a tab bar: icon over label, the thumb a tall pill. As wide as the card: the
   // page's 15px gutters, and the card's 960px cap.
-  // Home: always in the floating bar (about.liquid rests the thumb on it while no panel is
-  // open), and in the card only while a panel is open (.shows-home). First in either mode's order.
-  .about-quick-links a.quick-link-home {
+  // About: always in the floating bar (about.liquid rests the thumb on it while no panel is
+  // open), and in the card only while a panel is open (.shows-about). First in either mode's order.
+  .about-quick-links a.quick-link-about {
     order: -2;
   }
 
-  .about-quick-links:not(.is-floating):not(.shows-home) a.quick-link-home {
+  .about-quick-links:not(.is-floating):not(.shows-about) a.quick-link-about {
     display: none;
   }
 

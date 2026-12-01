@@ -348,10 +348,10 @@ layout: default
       if (quickLinksWidth === null) {
         // The row's sizing is what's being measured; this all happens before the next paint.
         // Summed from the segments (which never shrink), since the track itself may be squeezed.
-        // Home counts even while hidden, so opening a panel never sends the links off the card.
+        // About counts even while hidden, so opening a panel never sends the links off the card.
         placeQuickLinks('row');
-        var homeShown = quickLinks.classList.contains('shows-home');
-        quickLinks.classList.add('shows-home');
+        var aboutShown = quickLinks.classList.contains('shows-about');
+        quickLinks.classList.add('shows-about');
         var trackStyle = getComputedStyle(quickLinks);
         quickLinksWidth =
           parseFloat(trackStyle.paddingLeft) +
@@ -361,7 +361,7 @@ layout: default
         Array.prototype.forEach.call(quickLinks.querySelectorAll('a'), function (a) {
           quickLinksWidth += a.offsetWidth;
         });
-        quickLinks.classList.toggle('shows-home', homeShown);
+        quickLinks.classList.toggle('shows-about', aboutShown);
       }
 
       // Room the links would get in the row, wherever they are now: the row minus the other
@@ -397,12 +397,12 @@ layout: default
     // into a lens while it slides and settles once there; opening from none fades it in where
     // it lands, and closing them all fades it out in place. Layout changes (the links moving
     // between the card and the floating bar) put it straight on its segment.
-    // Home is always in the floating bar, where with no panel open the thumb rests on it, so
-    // going back to the page is a tab like the others. In the card it shows only while a panel
-    // is open (.shows-home), the other segments sliding aside to make room. News has no
+    // About (the bio itself) is always in the floating bar, where with no panel open the thumb
+    // rests on it, so going back to the bio is a tab like the others. In the card it shows only while a panel
+    // is open (.shows-about), the other segments sliding aside to make room. News has no
     // segment, so while it is open the thumb is on none.
     var quickThumb = quickLinks ? quickLinks.querySelector('.about-quick-links-thumb') : null;
-    var quickHome = quickLinks ? quickLinks.querySelector('.quick-link-home') : null;
+    var quickAbout = quickLinks ? quickLinks.querySelector('.quick-link-about') : null;
     var quickThumbFor = null;
     var quickThumbAt = '';
     var quickThumbSettle = null;
@@ -414,32 +414,32 @@ layout: default
       });
     }
 
-    function setQuickHomeShown(shown, animate) {
-      if (!quickHome || quickLinks.classList.contains('shows-home') === shown) return;
+    function setQuickAboutShown(shown, animate) {
+      if (!quickAbout || quickLinks.classList.contains('shows-about') === shown) return;
       var slide =
         animate && !quickLinks.classList.contains('is-floating') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var others = Array.prototype.filter.call(quickLinks.querySelectorAll('a'), function (a) {
-        return a !== quickHome;
+        return a !== quickAbout;
       });
       var before = others.map(function (a) {
         return a.offsetLeft;
       });
-      quickLinks.classList.toggle('shows-home', shown);
-      if (!slide || !quickHome.animate) return;
+      quickLinks.classList.toggle('shows-about', shown);
+      if (!slide || !quickAbout.animate) return;
       others.forEach(function (a, i) {
         var dx = before[i] - a.offsetLeft;
         if (dx) a.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(0.3, 1.1, 0.5, 1)' });
       });
-      if (shown) quickHome.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 60, fill: 'backwards', easing: 'ease' });
+      if (shown) quickAbout.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 60, fill: 'backwards', easing: 'ease' });
     }
 
     function placeQuickThumb(animate) {
       if (!quickThumb) return;
       var panelOpen = anyInlinePanelOpen();
-      setQuickHomeShown(panelOpen, animate);
+      setQuickAboutShown(panelOpen, animate);
       var active = quickLinks.querySelector('a[aria-expanded="true"]');
-      if (!active && quickHome && !panelOpen) active = quickHome;
-      if (quickHome) quickHome.classList.toggle('is-active', active === quickHome);
+      if (!active && quickAbout && !panelOpen) active = quickAbout;
+      if (quickAbout) quickAbout.classList.toggle('is-active', active === quickAbout);
       if (!active || !active.getClientRects().length) {
         window.clearTimeout(quickThumbSettle);
         quickThumb.classList.remove('is-shown', 'is-lifted');
@@ -476,7 +476,7 @@ layout: default
     if (quickLinks) {
       if (quickThumb && 'MutationObserver' in window) {
         // The panel code below owns aria-expanded; a switch flips two links in one task, which
-        // arrives here as one change. The panels' own state is watched for News and for Home.
+        // arrives here as one change. The panels' own state is watched for News and for About.
         var quickThumbWatch = new MutationObserver(function () {
           placeQuickThumb(true);
         });
@@ -485,8 +485,8 @@ layout: default
           quickThumbWatch.observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
         });
       }
-      if (quickHome) {
-        quickHome.addEventListener('click', function (event) {
+      if (quickAbout) {
+        quickAbout.addEventListener('click', function (event) {
           event.preventDefault();
           if (anyInlinePanelOpen() && collapseInlinePanels) collapseInlinePanels();
           window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
