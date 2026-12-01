@@ -1272,8 +1272,14 @@ ul.task-list input[type="checkbox"] {
   // screen as a tab bar: icon over label, the thumb a tall pill. As wide as the card: the
   // page's 15px gutters, and the card's 960px cap.
   // About: always in the floating bar (about.liquid rests the thumb on it while no panel is
-  // open), and in the card only while a panel is open (.shows-about). First in either mode's order.
+  // open), and in the card only while a panel is open (.shows-about). In the bar it comes first,
+  // as the tab the page opens on; in the card last, so that appearing it doesn't push aside the
+  // segment that was just clicked.
   .about-quick-links a.quick-link-about {
+    order: 2;
+  }
+
+  .about-quick-links.is-floating a.quick-link-about {
     order: -2;
   }
 
