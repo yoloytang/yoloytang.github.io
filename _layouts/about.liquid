@@ -2,6 +2,8 @@
 layout: default
 ---
 <div class="post about-jp">
+  {% comment %} Behind the lower half of the floating quick-links bar on phones: blur that deepens towards the screen's bottom edge. {% endcomment %}
+  <div class="about-quick-links-veil" aria-hidden="true"><span></span><span></span><span></span></div>
   <header class="post-header">
     {% if site.icon %}
       {% assign title_icon_path = site.icon | prepend: 'assets/img/' | relative_url %}
@@ -72,7 +74,6 @@ layout: default
     var promptBox = document.querySelector('.about-prompt');
     var aboutRoot = document.querySelector('.about-jp');
     var modelPicker = document.querySelector('.about-model-select');
-    var contactAction = document.querySelector('[data-about-contact-action]');
     var scholarAction = document.querySelector('[data-about-scholar-action]');
     var scholarIcon = scholarAction ? scholarAction.querySelector('i') : null;
     var xAction = document.querySelector('[data-about-x-action]');
@@ -236,16 +237,6 @@ layout: default
 
     setSpeechMode(currentSpeechMode);
 
-    if (contactAction) {
-      contactAction.addEventListener('click', function (event) {
-        if (contactAction.dataset.contactMode !== 'wechat') return;
-        var wechatModal = document.getElementById('WeChatMod');
-        if (!wechatModal) return;
-        event.preventDefault();
-        wechatModal.classList.add('active');
-      });
-    }
-
     if (modelPicker) {
       var currentModel = modelPicker.querySelector('[data-about-model-current]');
       var modelOptions = Array.prototype.slice.call(modelPicker.querySelectorAll('[data-about-model-value]'));
@@ -275,17 +266,15 @@ layout: default
       });
     }
 
-    // Quick links share the action row with the icons, mode picker and search button. When
-    // their labels don't fit, they turn icon-only one at a time from the right end (never the
-    // mode's main panel); then the icons on the left fold into a "+"; when even that doesn't
-    // fit, the links move out under the card instead of wrapping (and the icons unfold again
-    // if there's room for them then). Measured rather than media-queried because the room
-    // left depends on the picker's label and on the fonts.
+    // Quick links share the action row with the icons, mode picker and search button, always
+    // with their full labels. When they don't fit, the icons on the left fold into a "+"; when
+    // even that doesn't fit (phones), the links leave the card for a bar floating at the bottom
+    // of the screen (and the icons unfold again if there's room for them then). Measured rather
+    // than media-queried because the room left depends on the picker's label and on the fonts.
     var quickActionRow = document.querySelector('.about-prompt-actions');
     var quickLinks = quickActionRow ? quickActionRow.querySelector('.about-quick-links') : null;
     var quickLinksSlot = quickLinks ? quickLinks.nextElementSibling : null;
-    var quickLinkWidths = null;
-    var quickIconWidth = 0;
+    var quickLinksWidth = null;
     var actionGroup = quickActionRow ? quickActionRow.querySelector('.about-prompt-action-group') : null;
     var actionMore = actionGroup ? actionGroup.querySelector('.about-prompt-more') : null;
 
@@ -334,71 +323,45 @@ layout: default
       });
     }
 
-    // 'row': in the action row. 'card': the docked card's last row. 'below': under the card.
+    // 'row': in the action row. 'float': the bar at the bottom of the screen. That one is the
+    // page root's last child, out of the card, whose glide to the dock is a transform and would
+    // carry a fixed bar along with it.
     function placeQuickLinks(where) {
-      if (where === 'row') {
+      var floating = where === 'float';
+      if (!floating) {
         if (quickLinks.parentNode !== quickActionRow) quickActionRow.insertBefore(quickLinks, quickLinksSlot);
-      } else if (where === 'card') {
-        if (quickLinks.parentNode !== promptBox) promptBox.appendChild(quickLinks);
-      } else if (quickLinks.previousElementSibling !== promptBox) {
-        promptBox.parentNode.insertBefore(quickLinks, promptBox.nextSibling);
+      } else if (quickLinks.parentNode !== aboutRoot) {
+        aboutRoot.appendChild(quickLinks);
       }
+      quickLinks.classList.toggle('is-floating', floating);
+      document.documentElement.classList.toggle('has-floating-quick-links', floating);
     }
 
     function fitQuickLinks() {
       if (!quickLinks) return;
-      if (!quickLinks.offsetParent) {
+      // (A floating bar is fixed, so it has no offsetParent: ask for its boxes instead.)
+      if (!quickLinks.getClientRects().length) {
         setActionsCollapsed(false);
         setActionsCollapsed(actionRowOverflows());
         return;
       }
-      var links = Array.prototype.slice.call(quickLinks.querySelectorAll('a'));
-      if (!quickLinkWidths) {
+      if (quickLinksWidth === null) {
         // The row's sizing is what's being measured; this all happens before the next paint.
+        // Summed from the segments (which never shrink), since the track itself may be squeezed.
+        // Home counts even while hidden, so opening a panel never sends the links off the card.
         placeQuickLinks('row');
-        links.forEach(function (a) {
-          a.classList.remove('is-icon');
+        var homeShown = quickLinks.classList.contains('shows-home');
+        quickLinks.classList.add('shows-home');
+        var trackStyle = getComputedStyle(quickLinks);
+        quickLinksWidth =
+          parseFloat(trackStyle.paddingLeft) +
+          parseFloat(trackStyle.paddingRight) +
+          parseFloat(trackStyle.borderLeftWidth) +
+          parseFloat(trackStyle.borderRightWidth);
+        Array.prototype.forEach.call(quickLinks.querySelectorAll('a'), function (a) {
+          quickLinksWidth += a.offsetWidth;
         });
-        quickLinkWidths = links.map(function (a) {
-          return a.offsetWidth;
-        });
-        // Segments are square when icon-only (the row's height; the grid's is taller).
-        quickIconWidth = links[0].offsetHeight;
-      }
-      var trackStyle = getComputedStyle(quickLinks);
-      var gap = parseFloat(trackStyle.columnGap) || 0;
-      var iconWidth = quickIconWidth;
-      var primary = currentSpeechMode === 'Creative' ? 'gallery' : 'research';
-      // The track's own padding and border count too.
-      var full =
-        gap * (links.length - 1) +
-        parseFloat(trackStyle.paddingLeft) +
-        parseFloat(trackStyle.paddingRight) +
-        parseFloat(trackStyle.borderLeftWidth) +
-        parseFloat(trackStyle.borderRightWidth);
-      quickLinkWidths.forEach(function (width) {
-        full += width;
-      });
-      // Right to left in display order (CSS order differs per mode), skipping the main panel.
-      var dropOrder = links
-        .map(function (a, i) {
-          return { a: a, i: i, order: parseFloat(getComputedStyle(a).order) || 0 };
-        })
-        .sort(function (x, y) {
-          return y.order - x.order || y.i - x.i;
-        })
-        .filter(function (item) {
-          return item.a.getAttribute('data-about-panel-trigger') !== primary;
-        });
-
-      // How many labels to drop to fit `room`, or -1 if even all of them isn't enough.
-      function iconsNeeded(room) {
-        var width = full;
-        for (var k = 0; ; k++) {
-          if (width <= room) return k;
-          if (k === dropOrder.length) return -1;
-          width -= quickLinkWidths[dropOrder[k].i] - iconWidth;
-        }
+        quickLinks.classList.toggle('shows-home', homeShown);
       }
 
       // Room the links would get in the row, wherever they are now: the row minus the other
@@ -417,38 +380,66 @@ layout: default
       }
 
       setActionsCollapsed(false);
-      var icons = iconsNeeded(rowRoom());
-      if (icons < 0) {
+      var fits = quickLinksWidth <= rowRoom();
+      if (!fits) {
         setActionsCollapsed(true);
-        icons = iconsNeeded(rowRoom());
+        fits = quickLinksWidth <= rowRoom();
       }
-      // A docked card keeps them inside, so the open panel starts right under the card.
-      placeQuickLinks(icons >= 0 ? 'row' : promptBox.classList.contains('is-docked') ? 'card' : 'below');
-      if (icons < 0) {
+      placeQuickLinks(fits ? 'row' : 'float');
+      if (!fits) {
         setActionsCollapsed(false);
         setActionsCollapsed(actionRowOverflows());
       }
-      links.forEach(function (a) {
-        a.classList.remove('is-icon');
-      });
-      dropOrder.slice(0, Math.max(icons, 0)).forEach(function (item) {
-        item.a.classList.add('is-icon');
-      });
       placeQuickThumb(false);
     }
 
     // The open panel's segment sits on the thumb. Going from one segment to another it lifts
     // into a lens while it slides and settles once there; opening from none fades it in where
-    // it lands, and closing them all fades it out in place. Layout changes (labels dropping,
-    // the links moving under the card) put it straight on its segment.
+    // it lands, and closing them all fades it out in place. Layout changes (the links moving
+    // between the card and the floating bar) put it straight on its segment.
+    // Home is always in the floating bar, where with no panel open the thumb rests on it, so
+    // going back to the page is a tab like the others. In the card it shows only while a panel
+    // is open (.shows-home), the other segments sliding aside to make room. News has no
+    // segment, so while it is open the thumb is on none.
     var quickThumb = quickLinks ? quickLinks.querySelector('.about-quick-links-thumb') : null;
+    var quickHome = quickLinks ? quickLinks.querySelector('.quick-link-home') : null;
     var quickThumbFor = null;
     var quickThumbAt = '';
     var quickThumbSettle = null;
 
+    // Open, or opening: shown and not fading out.
+    function anyInlinePanelOpen() {
+      return inlinePanels.some(function (panel) {
+        return !panel.hidden && !panel.classList.contains('is-leaving');
+      });
+    }
+
+    function setQuickHomeShown(shown, animate) {
+      if (!quickHome || quickLinks.classList.contains('shows-home') === shown) return;
+      var slide =
+        animate && !quickLinks.classList.contains('is-floating') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var others = Array.prototype.filter.call(quickLinks.querySelectorAll('a'), function (a) {
+        return a !== quickHome;
+      });
+      var before = others.map(function (a) {
+        return a.offsetLeft;
+      });
+      quickLinks.classList.toggle('shows-home', shown);
+      if (!slide || !quickHome.animate) return;
+      others.forEach(function (a, i) {
+        var dx = before[i] - a.offsetLeft;
+        if (dx) a.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(0.3, 1.1, 0.5, 1)' });
+      });
+      if (shown) quickHome.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 60, fill: 'backwards', easing: 'ease' });
+    }
+
     function placeQuickThumb(animate) {
       if (!quickThumb) return;
+      var panelOpen = anyInlinePanelOpen();
+      setQuickHomeShown(panelOpen, animate);
       var active = quickLinks.querySelector('a[aria-expanded="true"]');
+      if (!active && quickHome && !panelOpen) active = quickHome;
+      if (quickHome) quickHome.classList.toggle('is-active', active === quickHome);
       if (!active || !active.getClientRects().length) {
         window.clearTimeout(quickThumbSettle);
         quickThumb.classList.remove('is-shown', 'is-lifted');
@@ -485,10 +476,21 @@ layout: default
     if (quickLinks) {
       if (quickThumb && 'MutationObserver' in window) {
         // The panel code below owns aria-expanded; a switch flips two links in one task, which
-        // arrives here as one change.
-        new MutationObserver(function () {
+        // arrives here as one change. The panels' own state is watched for News and for Home.
+        var quickThumbWatch = new MutationObserver(function () {
           placeQuickThumb(true);
-        }).observe(quickLinks, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
+        });
+        quickThumbWatch.observe(quickLinks, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
+        inlinePanels.forEach(function (panel) {
+          quickThumbWatch.observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
+        });
+      }
+      if (quickHome) {
+        quickHome.addEventListener('click', function (event) {
+          event.preventDefault();
+          if (anyInlinePanelOpen() && collapseInlinePanels) collapseInlinePanels();
+          window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        });
       }
       fitQuickLinks();
       if ('ResizeObserver' in window) {
@@ -502,7 +504,7 @@ layout: default
       }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(function () {
-          quickLinkWidths = null;
+          quickLinksWidth = null;
           fitQuickLinks();
         });
       }

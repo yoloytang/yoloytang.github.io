@@ -29,10 +29,10 @@ jupyter: false
 
 <div class="about-bio about-prompt" markdown="1">
 
-Yolo Y. Tang is a final-year Ph.D. candidate at the [University of Rochester](https://www.rochester.edu/) (UR), advised by [Prof. Chenliang Xu](https://www.cs.rochester.edu/~cxu22/index.html), working on <a href="https://github.com/yoloytang/Awesome-LLMs-for-Video-Understanding">LMMs/Agents &times; Video Understanding</a>. She earned her M.S. from UR in 2025 en route to her Ph.D. and received her B.Eng. from [SUSTech](https://www.sustech.edu.cn/en/) in 2023. Yolo has interned at [Amazon](https://www.aboutamazon.com/), [ByteDance](https://www.bytedance.com/en/), and [Tencent](https://www.tencent.com/).
+Yolo Y. Tang is a final-year Ph.D. candidate at the [University of Rochester](https://www.rochester.edu/), advised by [Prof. Chenliang Xu](https://www.cs.rochester.edu/~cxu22/index.html), working on <a href="https://github.com/yoloytang/Awesome-LLMs-for-Video-Understanding">LMMs/Agents &times; Video Understanding</a>. She received her B.Eng. from [SUSTech](https://www.sustech.edu.cn/en/) in 2023.
 {: .about-bio-academic}
 
-Yolo is <a href="{{ '/?panel=gallery' | relative_url }}" data-about-panel-trigger="gallery">drawing</a> for fun. She is also really into J-pop and cosplay. Her preferred names include Yolo (in English), 悠洛 (Yōu·Luo, in Mandarin), and <ruby>悠洛<rt>ゆら</rt></ruby> (yura, in Japanese). Please don't [deadname](https://en.wikipedia.org/wiki/Deadnaming) her :)
+Yolo is really into J-pop, cosplay and <a href="{{ '/?panel=gallery' | relative_url }}" data-about-panel-trigger="gallery">drawing</a>. Her preferred names include Yolo (in English), 悠洛 (Yōu·Luo, in Mandarin), and <ruby>悠洛<rt>ゆら</rt></ruby> (yura, in Japanese).
 {: .about-bio-creative}
 
 Swipe right to explore the full research roadmap and click a node to show related papers.
@@ -101,22 +101,14 @@ Yolo's latest updates, newest first.
     >
       <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
     </a>
-    <a
-      href="mailto:{{ site.email | encode_email }}"
-      class="about-prompt-action about-prompt-email"
-      aria-label="Email"
-      title="Email"
-      data-about-contact-action
-      data-email-href="mailto:{{ site.email | encode_email }}"
-      data-email-label="Email"
-      data-email-icon="fa-regular fa-envelope"
-    >
-      <i class="fa-regular fa-envelope" aria-hidden="true"></i>
-    </a>
   </div>
   </div>
   <nav class="about-quick-links" aria-label="Quick links">
     <span class="about-quick-links-thumb" aria-hidden="true"></span>
+    <a href="{{ '/' | relative_url }}" class="quick-link-home" title="Home">
+      <i class="ti ti-home" aria-hidden="true"></i>
+      <span class="quick-link-title">Home</span>
+    </a>
     <a href="{{ '/?panel=research' | relative_url }}" title="Research" data-about-panel-trigger="research" aria-expanded="false" aria-controls="about-research-panel">
       <i class="fa-regular fa-compass" aria-hidden="true"></i>
       <span class="quick-link-title">Research</span>

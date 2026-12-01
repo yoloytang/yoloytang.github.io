@@ -1213,7 +1213,11 @@ $niji-quiet-accent: true !default;
   // :root:root 是为了压过 _themes.scss 里 :root / html[data-theme="dark"] 下的同名规则。
   :root:root #back-to-top {
     border: 1px solid color-mix(in srgb, var(--global-text-color) 14%, transparent);
-    background: var(--global-card-bg-color);
+    // Translucent, with the page blurred behind it so the arrow stays legible over content.
+    // (Not opacity: the script uses that to show and hide it.)
+    background: color-mix(in srgb, var(--global-card-bg-color) 62%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    backdrop-filter: blur(10px) saturate(150%);
     box-shadow: 0 2px 8px rgba(31, 45, 76, 0.08);
     color: var(--global-icon-color);
     transition:

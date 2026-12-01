@@ -666,11 +666,6 @@ ul.task-list input[type="checkbox"] {
     order: -1;
   }
 
-  // Creative mode leaves the email out.
-  &.is-creative-mode .about-prompt-action-list .about-prompt-email {
-    display: none;
-  }
-
   .about-model-select {
     position: relative;
     display: inline-flex;
@@ -743,8 +738,13 @@ ul.task-list input[type="checkbox"] {
       transform: translateY(0.05em);
     }
 
-    // Below ~390px "Academic Yolo" no longer fits beside the icons and contact button.
+    // Below ~390px "Academic Yolo" no longer fits beside the icons. Without "Yolo" the pill
+    // hugs the mode's name: the min-width above is sized for the full label.
     @media (max-width: 389px) {
+      summary {
+        min-width: 0;
+      }
+
       summary .about-model-brand {
         display: none;
       }
@@ -1070,15 +1070,6 @@ ul.task-list input[type="checkbox"] {
     }
   }
 
-  .about-prompt-email {
-    transform: translateY(0.1rem);
-
-    i {
-      font-size: 1.08em;
-      transform: translateY(-0.0657em);
-    }
-  }
-
   .about-prompt-action-plus {
     font-size: 1.05rem;
   }
@@ -1222,21 +1213,6 @@ ul.task-list input[type="checkbox"] {
       height: var(--ql-seg);
       padding: 0 0.8rem;
     }
-
-    // Set one at a time from the right when the labels don't fit; never on the mode's main panel.
-    a.is-icon {
-      width: var(--ql-seg);
-      padding: 0;
-
-      .quick-link-title {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-    }
   }
 
   // While a panel is open the card is "docked" (.is-docked): it sits 1.5rem under the 3rem
@@ -1244,34 +1220,102 @@ ul.task-list input[type="checkbox"] {
   // is not sticky: it stays in the flow and scrolls away with the page, and the back-to-top
   // button brings it back.
 
-  // Under the card once the row can't hold them even icon-only, or inside a docked card as its
-  // last row. Same width as the card, so the row lines up with both of its edges.
-  .about-prompt > .about-quick-links,
-  .about-prompt + .about-quick-links {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    max-width: min(100%, 960px);
-    margin: 0.75rem auto 0;
+  // Under the floating bar the page blurs more and more on its way down, so the strip between
+  // the bar and the screen's edge is unreadable. It reaches exactly up to the bar's top edge,
+  // so the gutters beside the bar are blurred all along it and nothing above the bar is:
+  // 0.75rem below the bar, plus the bar's 3.2rem segments, 2 x 4px padding and 2 x 1px border
+  // (4.575rem; written out since the CSS minifier breaks "+" inside calc()). Stacked layers,
+  // each blurring more and faded in lower (the blurs compound), since one backdrop-filter
+  // can't vary.
+  .about-quick-links-veil {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1019;
+    height: 4.575rem;
+    pointer-events: none;
 
-    a {
-      display: flex;
-      min-height: 2.15rem;
-      padding: 0.34rem 0.7rem;
+    span {
+      position: absolute;
+      inset: 0;
     }
 
-    @media (max-width: 575px) {
-      // Narrower side padding keeps "Research" inside its third of a 360px screen.
-      a {
-        padding-left: 0.4rem;
-        padding-right: 0.4rem;
-      }
+    span:nth-child(1) {
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 12%);
+    }
+
+    span:nth-child(2) {
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 12%, #000 45%);
+      mask-image: linear-gradient(to bottom, transparent 12%, #000 45%);
+    }
+
+    span:nth-child(3) {
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 45%, #000 80%);
+      mask-image: linear-gradient(to bottom, transparent 45%, #000 80%);
     }
   }
 
-  .about-prompt > .about-quick-links {
-    width: 100%;
-    margin-top: 0.15rem;
+  html.has-floating-quick-links & .about-quick-links-veil {
+    display: block;
+  }
+
+  // On phones (when the row can't hold their full labels) they float at the bottom of the
+  // screen as a tab bar: icon over label, the thumb a tall pill. As wide as the card: the
+  // page's 15px gutters, and the card's 960px cap.
+  // Home: always in the floating bar (about.liquid rests the thumb on it while no panel is
+  // open), and in the card only while a panel is open (.shows-home). First in either mode's order.
+  .about-quick-links a.quick-link-home {
+    order: -2;
+  }
+
+  .about-quick-links:not(.is-floating):not(.shows-home) a.quick-link-home {
+    display: none;
+  }
+
+  .about-quick-links.is-floating {
+    position: fixed;
+    left: 15px;
+    right: 15px;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 1020;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    max-width: 960px;
+    margin: 0 auto;
+    --ql-pad: 4px;
+    background: color-mix(in srgb, var(--global-card-bg-color) 90%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    box-shadow:
+      0 10px 28px rgba(31, 45, 76, 0.12),
+      0 2px 6px rgba(31, 45, 76, 0.06);
+
+    a {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-height: 3.2rem;
+      padding: 0.3rem 0.25rem;
+    }
+
+    i {
+      font-size: 1.2rem;
+    }
+
+    .quick-link-title {
+      font-size: 0.78rem;
+      line-height: 1.1;
+    }
   }
 
   .about-inline-panel {
@@ -2755,6 +2799,33 @@ html.has-profile-drawer {
 
   &.is-open {
     transform: none;
+  }
+}
+
+// Phones: the avatar trades places with the theme toggle, so it sits on the right and its
+// drawer slides in from that side.
+@media (max-width: 767.98px) {
+  .navbar-theme-toggle {
+    order: -1;
+  }
+
+  // (Through its wrapper: the base #light-toggle rule further down would win otherwise.)
+  .navbar-theme-toggle #light-toggle {
+    padding-left: 0;
+  }
+
+  .navbar-menu-avatar {
+    margin-right: 0;
+    margin-left: auto;
+  }
+
+  .profile-drawer {
+    left: auto;
+    right: 0;
+    border-right: 0;
+    border-left: 1px solid var(--global-divider-color);
+    box-shadow: -12px 0 36px rgba(31, 45, 76, 0.16);
+    transform: translateX(100%);
   }
 }
 
@@ -5404,6 +5475,22 @@ html[data-theme="dark"] .research-map-shell {
   background: color-mix(in srgb, var(--rm-accent) 50%, transparent);
   // It lies over the lower half of the row before: a press there is that row's.
   pointer-events: none;
+}
+
+// The homepage's quick links floating at the bottom of a phone screen (.is-floating, about.liquid):
+// the page ends that much lower so its last lines can scroll out from under the bar, and the
+// back-to-top button sits above the bar instead of on it. (Hidden, it keeps its own off-screen spot.)
+html.has-floating-quick-links body {
+  padding-bottom: 5rem;
+}
+
+html.has-floating-quick-links #back-to-top:not(.hidden) {
+  bottom: 5.4rem;
+}
+
+// Over the blur under the bar (.about-quick-links-veil, 1019), which would blur it too.
+html.has-floating-quick-links #back-to-top {
+  z-index: 1021;
 }
 
 // While the sort menu is open the back-to-top button steps aside, so that it is neither drawn
