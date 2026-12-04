@@ -1346,6 +1346,14 @@ ul.task-list input[type="checkbox"] {
       transform: translateY(0);
     }
 
+    // Coming back to a panel where it was left (keepPanelPlace in about.liquid): it takes its full
+    // height at once, so the page can be put back in place, and only fades in.
+    &.is-resuming {
+      transition:
+        opacity 0.45s ease,
+        transform 0.58s ease;
+    }
+
     // Closing (closeAllInlinePanels in about.liquid): a quick fade in place, keeping its room,
     // so the card's landing spot doesn't move; the panel leaves the layout once it's gone.
     &.is-visible.is-leaving {

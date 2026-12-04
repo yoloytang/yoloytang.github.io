@@ -987,6 +987,66 @@ layout: default
         return Math.max(0, promptBox.getBoundingClientRect().top - avatar.getBoundingClientRect().top + 6);
       }
 
+      // Each panel keeps its own place: how far it had been read when it was left, as how far its
+      // top had gone up past the navbar. Coming back to it puts the page back there; one left near
+      // its top (or never opened) opens from the top. Positions are layout ones (pageTop): a panel
+      // fading in is still shifted down by its transform.
+      var panelPlaces = {};
+
+      function pageTop(el) {
+        var top = 0;
+        for (; el; el = el.offsetParent) top += el.offsetTop;
+        return top;
+      }
+
+      function rememberPanelPlace(panel) {
+        var name = panel.getAttribute('data-about-panel');
+        var into = window.scrollY + navbarBottom() - pageTop(panel);
+        if (into > 0) panelPlaces[name] = into;
+        else delete panelPlaces[name];
+      }
+
+      // Puts the page back at that place, and keeps it there while the panel fades in and its
+      // contents (the gallery's masonry, the research map) and the card above settle. Any input
+      // of the reader's own, or another panel opening or closing, lets go of it.
+      var placeKeeping = 0;
+
+      function keepPanelPlace(panel, into) {
+        var run = ++placeKeeping;
+        var until = window.performance.now() + 640;
+        var inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+        function letGo() {
+          if (run === placeKeeping) placeKeeping++;
+        }
+        inputs.forEach(function (type) {
+          window.addEventListener(type, letGo, { passive: true });
+        });
+        (function place() {
+          if (run === placeKeeping) window.scrollTo(0, pageTop(panel) - navbarBottom() + into);
+          if (run === placeKeeping && window.performance.now() < until) {
+            window.requestAnimationFrame(place);
+            return;
+          }
+          inputs.forEach(function (type) {
+            window.removeEventListener(type, letGo, { passive: true });
+          });
+        })();
+        window.requestAnimationFrame(function () {
+          panel.classList.remove('is-resuming');
+        });
+      }
+
+      // A panel left for another place on the page fades out where it is, keeping its room (as in
+      // closeAllInlinePanels), and leaves the layout as the next one comes in.
+      function fadeOutInlinePanel(panel) {
+        panel.classList.add('is-leaving');
+        var trigger = panelButton(panel);
+        if (trigger) {
+          trigger.setAttribute('aria-expanded', 'false');
+          trigger.classList.remove('is-active');
+        }
+      }
+
       function openInlinePanel(panel, trigger, onShown) {
         var mascotShowing =
           !aboutRoot.classList.contains('is-inline-panel-open') &&
@@ -998,11 +1058,27 @@ layout: default
         // Reopening while a close is still fading the panel out: call the close off.
         window.clearTimeout(panelCloseTimer);
         panelCloseTimer = null;
+        placeKeeping++;
         aboutRoot.classList.remove('is-panel-restoring');
         aboutRoot.classList.remove('is-mascot-reappearing');
         dismissSpeechBubble();
+        // The page goes back to where this panel was left or, coming from deep in another one, to
+        // the top, for this one to open from there. Either way the one being left fades out in
+        // place first; otherwise it folds away as this one unfolds. (Search results go to their
+        // own item instead.)
+        var resumeAt = onShown ? 0 : panelPlaces[panel.getAttribute('data-about-panel')] || 0;
+        var readLine = navbarBottom();
+        var fading = [];
         inlinePanels.forEach(function (otherPanel) {
           if (otherPanel === panel) return;
+          if (otherPanel.classList.contains('is-visible')) {
+            if (!otherPanel.classList.contains('is-leaving')) rememberPanelPlace(otherPanel);
+            if (resumeAt || pageTop(otherPanel) - window.scrollY < readLine) {
+              fadeOutInlinePanel(otherPanel);
+              fading.push(otherPanel);
+              return;
+            }
+          }
           closeInlinePanel(otherPanel, panelButton(otherPanel));
         });
 
@@ -1021,17 +1097,26 @@ layout: default
         panelHideTimer = window.setTimeout(function () {
           setPromptPanel(panel.getAttribute('data-about-panel'));
           window.requestAnimationFrame(function () {
+            fading.forEach(function (otherPanel) {
+              otherPanel.classList.remove('is-visible', 'is-leaving');
+              otherPanel.hidden = true;
+            });
             aboutRoot.classList.remove('is-panel-hiding-mascot');
             aboutRoot.classList.add('is-inline-panel-open');
             aboutRoot.classList.toggle('is-blog-panel-open', panel.getAttribute('data-about-panel') === 'blog');
             aboutRoot.classList.toggle('is-research-panel-open', panel.getAttribute('data-about-panel') === 'research');
             aboutRoot.classList.toggle('is-gallery-panel-open', panel.getAttribute('data-about-panel') === 'gallery');
+            // Coming back, it takes its full height at once and only fades in, so the page can be
+            // put back in place.
+            if (resumeAt) panel.classList.add('is-resuming');
             panel.classList.add('is-visible');
+            if (resumeAt) keepPanelPlace(panel, resumeAt);
+            else if (fading.length) window.scrollTo(0, 0);
             if (onShown) {
               onShown();
               return;
             }
-            if (['blog', 'gallery', 'news'].indexOf(panel.getAttribute('data-about-panel')) !== -1) {
+            if (resumeAt || ['blog', 'gallery', 'news'].indexOf(panel.getAttribute('data-about-panel')) !== -1) {
               return;
             }
             panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1049,6 +1134,7 @@ layout: default
       function closeAllInlinePanels() {
         if (panelCloseTimer !== null) return;
         window.clearTimeout(panelHideTimer);
+        placeKeeping++;
         aboutRoot.classList.remove('is-panel-hiding-mascot');
         dismissSpeechBubble();
         var fading = false;
@@ -1059,6 +1145,7 @@ layout: default
             trigger.classList.remove('is-active');
           }
           if (panel.classList.contains('is-visible')) {
+            if (!panel.classList.contains('is-leaving')) rememberPanelPlace(panel);
             panel.classList.add('is-leaving');
             fading = true;
           }
