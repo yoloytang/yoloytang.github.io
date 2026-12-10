@@ -32,7 +32,7 @@ jupyter: false
 Yolo Y. Tang is a final-year Ph.D. candidate at the [University of Rochester](https://www.rochester.edu/), advised by [Prof. Chenliang Xu](https://www.cs.rochester.edu/~cxu22/index.html), working on <a href="https://github.com/yoloytang/Awesome-LLMs-for-Video-Understanding">LMMs/Agents &times; Video Understanding</a>. She received her B.Eng. from [SUSTech](https://www.sustech.edu.cn/en/) in 2023.
 {: .about-bio-academic}
 
-Yolo is really into J-pop, cosplay and <a href="{{ '/?panel=gallery' | relative_url }}" data-about-panel-trigger="gallery">drawing</a>. Her preferred names include Yolo (in English), 悠洛 (Yōu·Luo, in Mandarin), and <ruby>悠洛<rt>ゆら</rt></ruby> (yura, in Japanese).
+Yolo is really into J-pop, cosplay and <a href="{{ '/?panel=gallery' | relative_url }}" data-about-panel-trigger="gallery">drawing</a>. Her preferred names include Yolo (in English) and <ruby>悠洛<rt>ゆら</rt></ruby> (in Mandarin or Japanese).
 {: .about-bio-creative}
 
 Swipe right to explore the full research roadmap and click a node to show related papers.
