@@ -47,3 +47,9 @@
   instagram_url: https://www.instagram.com/p/DfJSiu6m3I_
   pixiv_url: https://www.pixiv.net/artworks/151493775
   pin: true
+
+- images:
+    - illustration4.png
+  caption: "Illustration 4"
+  date: 2026-12-31
+  tags: [solo]
